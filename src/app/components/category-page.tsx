@@ -1,37 +1,36 @@
-import { useState } from 'react';
-import { 
-  Headphones, 
-  Mic, 
-  PenLine, 
-  Baby, 
-  User, 
+import { useState, useRef, useEffect } from 'react';
+import {
+  Ear,
+  Mic,
+  PenLine,
+  Baby,
+  User,
   GraduationCap,
   MousePointerClick,
-  Ear,
   Play,
-  BarChart3,
   ChevronDown,
   ChevronUp,
-  ArrowLeft
+  ArrowLeft,
 } from 'lucide-react';
 import { CircularProgress } from '@/app/components/circular-progress';
-import { GameCard } from '@/app/components/game-card';
 import { WordListItem, WordLearningStatus } from '@/app/components/word-list-item';
 import { SelectGame } from '@/app/components/games/select-game';
 import { ListeningGame } from '@/app/components/games/listening-game';
 import { WritingGame } from '@/app/components/games/writing-game';
 import { SpeakingGame } from '@/app/components/games/speaking-game';
 import { GameResults } from '@/app/components/game-results';
+import { useTranslation } from '@/app/i18n';
 
 interface Skill {
   id: string;
-  icon: typeof Headphones;
+  icon: typeof Ear;
+  labelKey: string;
   percentage: number;
 }
 
 interface Level {
   id: string;
-  name: string;
+  labelKey: string;
   icon: typeof Baby;
   percentage: number;
 }
@@ -45,40 +44,51 @@ interface Language {
 
 interface Word {
   word: string;
-  status: WordLearningStatus;
-}
-
-interface Game {
-  id: string;
-  name: string;
-  icon: typeof MousePointerClick;
+  statusByLanguage: Record<string, WordLearningStatus>;
 }
 
 export interface CategoryPageProps {
   categoryName: string;
   totalWords: number;
+  imageUrl?: string;
   onBack?: () => void;
 }
 
-export function CategoryPage({ categoryName, totalWords, onBack }: CategoryPageProps) {
+export function CategoryPage({ categoryName, totalWords, imageUrl, onBack }: CategoryPageProps) {
+  const { t } = useTranslation();
+
   const [selectedSkills, setSelectedSkills] = useState<string[]>([]);
   const [selectedLevels, setSelectedLevels] = useState<string[]>([]);
   const [selectedLanguages, setSelectedLanguages] = useState<string[]>([]);
-  const [selectedGame, setSelectedGame] = useState<string>('');
   const [isWordListExpanded, setIsWordListExpanded] = useState(false);
   const [activeGameView, setActiveGameView] = useState<'category' | 'game' | 'results'>('category');
-  const [showStats, setShowStats] = useState(false);
+  const [wordsLanguage, setWordsLanguage] = useState('es');
+  const [isLangDropdownOpen, setIsLangDropdownOpen] = useState(false);
+  const langDropdownRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    function handleClickOutside(e: MouseEvent) {
+      if (langDropdownRef.current && !langDropdownRef.current.contains(e.target as Node)) {
+        setIsLangDropdownOpen(false);
+      }
+    }
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
+  // derive which game to launch from selected skills (first selected skill wins)
+  const activeGame = selectedSkills[0] ?? 'select';
 
   const skills: Skill[] = [
-    { id: 'listening', icon: Headphones, percentage: 65 },
-    { id: 'speaking', icon: Mic, percentage: 42 },
-    { id: 'writing', icon: PenLine, percentage: 78 },
+    { id: 'select', icon: MousePointerClick, labelKey: 'skill.select', percentage: 72 },
+    { id: 'listening', icon: Ear, labelKey: 'skill.listening', percentage: 65 },
+    { id: 'speaking', icon: Mic, labelKey: 'skill.speaking', percentage: 42 },
+    { id: 'writing', icon: PenLine, labelKey: 'skill.writing', percentage: 78 },
   ];
 
   const levels: Level[] = [
-    { id: 'easy', name: 'Easy', icon: Baby, percentage: 85 },
-    { id: 'medium', name: 'Medium', icon: User, percentage: 55 },
-    { id: 'advanced', name: 'Advanced', icon: GraduationCap, percentage: 20 },
+    { id: 'easy', labelKey: 'level.easy', icon: Baby, percentage: 85 },
+    { id: 'medium', labelKey: 'level.medium', icon: User, percentage: 55 },
+    { id: 'advanced', labelKey: 'level.advanced', icon: GraduationCap, percentage: 20 },
   ];
 
   const languages: Language[] = [
@@ -87,81 +97,42 @@ export function CategoryPage({ categoryName, totalWords, onBack }: CategoryPageP
     { id: 'de', name: 'German', flag: '🇩🇪', percentage: 15 },
   ];
 
-  const games: Game[] = [
-    { id: 'select', name: 'Select', icon: MousePointerClick },
-    { id: 'listening', name: 'Listening', icon: Ear },
-    { id: 'writing', name: 'Writing', icon: PenLine },
-    { id: 'speaking', name: 'Speaking', icon: Mic },
-  ];
-
   const words: Word[] = [
-    { word: 'Airport', status: 'learned' },
-    { word: 'Beach', status: 'learned' },
-    { word: 'Camera', status: 'half-learned' },
-    { word: 'Destination', status: 'half-learned' },
-    { word: 'Hotel', status: 'learned' },
-    { word: 'Journey', status: 'not-learned' },
-    { word: 'Luggage', status: 'half-learned' },
-    { word: 'Map', status: 'learned' },
-    { word: 'Passport', status: 'not-learned' },
-    { word: 'Reservation', status: 'not-learned' },
-    { word: 'Suitcase', status: 'half-learned' },
-    { word: 'Ticket', status: 'learned' },
-    { word: 'Tourist', status: 'not-learned' },
-    { word: 'Vacation', status: 'learned' },
+    { word: 'Airport',     statusByLanguage: { es: 'learned',      fr: 'half-learned', de: 'not-learned' } },
+    { word: 'Beach',       statusByLanguage: { es: 'learned',      fr: 'learned',      de: 'half-learned' } },
+    { word: 'Camera',      statusByLanguage: { es: 'half-learned', fr: 'not-learned',  de: 'not-learned' } },
+    { word: 'Destination', statusByLanguage: { es: 'half-learned', fr: 'learned',      de: 'half-learned' } },
+    { word: 'Hotel',       statusByLanguage: { es: 'learned',      fr: 'learned',      de: 'learned'      } },
+    { word: 'Journey',     statusByLanguage: { es: 'not-learned',  fr: 'not-learned',  de: 'not-learned'  } },
+    { word: 'Luggage',     statusByLanguage: { es: 'half-learned', fr: 'half-learned', de: 'not-learned'  } },
+    { word: 'Map',         statusByLanguage: { es: 'learned',      fr: 'half-learned', de: 'learned'      } },
+    { word: 'Passport',    statusByLanguage: { es: 'not-learned',  fr: 'learned',      de: 'half-learned' } },
+    { word: 'Reservation', statusByLanguage: { es: 'not-learned',  fr: 'not-learned',  de: 'not-learned'  } },
+    { word: 'Suitcase',    statusByLanguage: { es: 'half-learned', fr: 'not-learned',  de: 'half-learned' } },
+    { word: 'Ticket',      statusByLanguage: { es: 'learned',      fr: 'learned',      de: 'not-learned'  } },
+    { word: 'Tourist',     statusByLanguage: { es: 'not-learned',  fr: 'half-learned', de: 'not-learned'  } },
+    { word: 'Vacation',    statusByLanguage: { es: 'learned',      fr: 'learned',      de: 'learned'      } },
   ];
 
   const visibleWords = isWordListExpanded ? words : words.slice(0, 5);
 
-  const toggleSkill = (id: string) => {
-    setSelectedSkills((prev) =>
-      prev.includes(id) ? prev.filter((s) => s !== id) : [...prev, id]
-    );
-  };
-
-  const toggleLevel = (id: string) => {
-    setSelectedLevels((prev) =>
-      prev.includes(id) ? prev.filter((l) => l !== id) : [...prev, id]
-    );
-  };
-
-  const toggleLanguage = (id: string) => {
-    setSelectedLanguages((prev) =>
-      prev.includes(id) ? prev.filter((l) => l !== id) : [...prev, id]
-    );
+  const toggle = (setter: React.Dispatch<React.SetStateAction<string[]>>, id: string) => {
+    setter((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
   };
 
   const canPlay =
-    selectedSkills.length > 0 &&
-    selectedLevels.length > 0 &&
-    selectedLanguages.length > 0 &&
-    selectedGame !== '';
+    selectedSkills.length > 0 && selectedLevels.length > 0 && selectedLanguages.length > 0;
 
   const handlePlayClick = () => {
-    if (canPlay) {
-      setActiveGameView('game');
-    }
+    if (canPlay) setActiveGameView('game');
   };
 
-  const handleGameExit = () => {
-    setActiveGameView('category');
-  };
+  const handleGameExit = () => setActiveGameView('category');
+  const handleGameComplete = () => setActiveGameView('results');
+  const handleResultsBackHome = () => setActiveGameView('category');
 
-  const handleGameComplete = () => {
-    setActiveGameView('results');
-  };
-
-  const handleResultsBackHome = () => {
-    setActiveGameView('category');
-    // Reset selections
-    setSelectedGame('');
-  };
-
-  // Show game based on selection
   if (activeGameView === 'game') {
-    switch (selectedGame) {
-      case 'select':
-        return <SelectGame category={categoryName} onExit={handleGameExit} onComplete={handleGameComplete} />;
+    switch (activeGame) {
       case 'listening':
         return <ListeningGame category={categoryName} onExit={handleGameExit} />;
       case 'writing':
@@ -169,12 +140,10 @@ export function CategoryPage({ categoryName, totalWords, onBack }: CategoryPageP
       case 'speaking':
         return <SpeakingGame category={categoryName} onExit={handleGameExit} />;
       default:
-        setActiveGameView('category');
-        return null;
+        return <SelectGame category={categoryName} onExit={handleGameExit} onComplete={handleGameComplete} />;
     }
   }
 
-  // Show results screen
   if (activeGameView === 'results') {
     return (
       <GameResults
@@ -201,23 +170,30 @@ export function CategoryPage({ categoryName, totalWords, onBack }: CategoryPageP
             </button>
             <div>
               <h1 className="text-2xl font-bold text-gray-900">{categoryName}</h1>
-              <p className="text-sm text-gray-600">{totalWords} words</p>
+              <p className="text-sm text-gray-600">{t('category.words', { n: totalWords })}</p>
             </div>
           </div>
         </div>
 
         {/* Content */}
         <div className="px-4 py-6 space-y-8">
+          {/* Category image */}
+          {imageUrl && (
+            <div className="w-full h-44 rounded-2xl overflow-hidden">
+              <img src={imageUrl} alt={categoryName} className="w-full h-full object-cover" />
+            </div>
+          )}
+
           {/* Skills Block */}
           <section>
-            <h2 className="text-lg font-semibold text-gray-900 mb-4">Skills</h2>
+            <h2 className="text-lg font-semibold text-gray-900 mb-4">{t('category.skillsToPractice')}</h2>
             <div className="flex justify-around items-start py-4">
               {skills.map((skill) => (
                 <CircularProgress
                   key={skill.id}
                   percentage={skill.percentage}
                   isSelected={selectedSkills.includes(skill.id)}
-                  onClick={() => toggleSkill(skill.id)}
+                  onClick={() => toggle(setSelectedSkills, skill.id)}
                 >
                   <skill.icon className="w-6 h-6 text-gray-700" />
                 </CircularProgress>
@@ -227,14 +203,14 @@ export function CategoryPage({ categoryName, totalWords, onBack }: CategoryPageP
 
           {/* Levels Block */}
           <section>
-            <h2 className="text-lg font-semibold text-gray-900 mb-4">Levels</h2>
+            <h2 className="text-lg font-semibold text-gray-900 mb-4">{t('category.levelsToPractice')}</h2>
             <div className="flex justify-around items-start py-4">
               {levels.map((level) => (
                 <CircularProgress
                   key={level.id}
                   percentage={level.percentage}
                   isSelected={selectedLevels.includes(level.id)}
-                  onClick={() => toggleLevel(level.id)}
+                  onClick={() => toggle(setSelectedLevels, level.id)}
                 >
                   <level.icon className="w-6 h-6 text-gray-700" />
                 </CircularProgress>
@@ -244,14 +220,14 @@ export function CategoryPage({ categoryName, totalWords, onBack }: CategoryPageP
 
           {/* Languages Block */}
           <section>
-            <h2 className="text-lg font-semibold text-gray-900 mb-4">Languages</h2>
+            <h2 className="text-lg font-semibold text-gray-900 mb-4">{t('category.languagesToPractice')}</h2>
             <div className="flex justify-around items-start py-4">
               {languages.map((language) => (
                 <CircularProgress
                   key={language.id}
                   percentage={language.percentage}
                   isSelected={selectedLanguages.includes(language.id)}
-                  onClick={() => toggleLanguage(language.id)}
+                  onClick={() => toggle(setSelectedLanguages, language.id)}
                 >
                   <span className="text-3xl">{language.flag}</span>
                 </CircularProgress>
@@ -259,73 +235,79 @@ export function CategoryPage({ categoryName, totalWords, onBack }: CategoryPageP
             </div>
           </section>
 
-          {/* Games Block */}
-          <section>
-            <h2 className="text-lg font-semibold text-gray-900 mb-4">Select a Game</h2>
-            <div className="grid grid-cols-2 gap-3">
-              {games.map((game) => (
-                <GameCard
-                  key={game.id}
-                  name={game.name}
-                  icon={game.icon}
-                  isSelected={selectedGame === game.id}
-                  onClick={() => setSelectedGame(game.id)}
-                />
-              ))}
-            </div>
-          </section>
-
           {/* Words Block */}
           <section>
-            <div className="flex items-center justify-between mb-4">
-              <h2 className="text-lg font-semibold text-gray-900">Words</h2>
+            <div className="flex items-center justify-between mb-3">
+              <h2 className="text-lg font-semibold text-gray-900">{t('category.words.section')}</h2>
               <button
                 onClick={() => setIsWordListExpanded(!isWordListExpanded)}
                 className="flex items-center gap-1 text-sm font-medium text-blue-600 hover:text-blue-700"
               >
                 {isWordListExpanded ? (
-                  <>
-                    Show Less <ChevronUp className="w-4 h-4" />
-                  </>
+                  <>{t('category.words.showLess')} <ChevronUp className="w-4 h-4" /></>
                 ) : (
-                  <>
-                    Show All ({words.length}) <ChevronDown className="w-4 h-4" />
-                  </>
+                  <>{t('category.words.showAll', { n: words.length })} <ChevronDown className="w-4 h-4" /></>
                 )}
               </button>
             </div>
+
+            {/* Language filter dropdown */}
+            <div className="relative mb-3" ref={langDropdownRef}>
+              <button
+                onClick={() => setIsLangDropdownOpen((o) => !o)}
+                className="flex items-center gap-2 px-3 py-2 rounded-xl border border-gray-200 bg-gray-50 hover:bg-gray-100 transition-colors text-sm font-medium text-gray-700"
+              >
+                <span className="text-lg">{languages.find((l) => l.id === wordsLanguage)?.flag}</span>
+                <span>{languages.find((l) => l.id === wordsLanguage)?.name}</span>
+                <ChevronDown className={`w-4 h-4 text-gray-500 transition-transform ${isLangDropdownOpen ? 'rotate-180' : ''}`} />
+              </button>
+
+              {isLangDropdownOpen && (
+                <div className="absolute top-full left-0 mt-1 bg-white border border-gray-200 rounded-xl shadow-lg z-20 min-w-[160px] overflow-hidden">
+                  {languages.map((lang) => (
+                    <button
+                      key={lang.id}
+                      onClick={() => { setWordsLanguage(lang.id); setIsLangDropdownOpen(false); }}
+                      className={`w-full flex items-center gap-2 px-4 py-3 text-sm font-medium transition-colors hover:bg-gray-50 ${
+                        lang.id === wordsLanguage ? 'bg-blue-50 text-blue-700' : 'text-gray-700'
+                      }`}
+                    >
+                      <span className="text-lg">{lang.flag}</span>
+                      <span>{lang.name}</span>
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+
             <div className="bg-white border border-gray-200 rounded-xl overflow-hidden">
               {visibleWords.map((word, index) => (
                 <div
                   key={word.word}
                   className={index !== visibleWords.length - 1 ? 'border-b border-gray-100' : ''}
                 >
-                  <WordListItem word={word.word} status={word.status} />
+                  <WordListItem
+                    word={word.word}
+                    status={word.statusByLanguage[wordsLanguage] ?? 'not-learned'}
+                  />
                 </div>
               ))}
             </div>
           </section>
 
-          {/* Action Buttons */}
-          <section className="flex gap-3 pb-6">
+          {/* Play button */}
+          <section className="pb-6">
             <button
               onClick={handlePlayClick}
               disabled={!canPlay}
-              className={`flex-1 flex items-center justify-center gap-2 py-4 rounded-xl font-semibold transition-all ${
+              className={`w-full flex items-center justify-center gap-2 py-4 rounded-xl font-semibold transition-all ${
                 canPlay
                   ? 'bg-green-500 text-white hover:bg-green-600 shadow-lg hover:shadow-xl'
                   : 'bg-gray-200 text-gray-400 cursor-not-allowed'
               }`}
             >
               <Play className="w-5 h-5" fill="currentColor" />
-              PLAY
-            </button>
-            <button 
-              onClick={() => setShowStats(true)}
-              className="px-6 py-4 bg-blue-500 text-white rounded-xl font-semibold hover:bg-blue-600 transition-colors shadow-lg hover:shadow-xl flex items-center gap-2"
-            >
-              <BarChart3 className="w-5 h-5" />
-              STATS
+              {t('category.play')}
             </button>
           </section>
         </div>

@@ -22,9 +22,7 @@ export function CircularProgress({
   return (
     <button
       onClick={onClick}
-      className={`relative transition-all ${
-        isSelected ? 'scale-105' : 'hover:scale-105'
-      }`}
+      className="relative hover:scale-105 transition-transform"
       style={{ width: size, height: size }}
     >
       <svg width={size} height={size} className="transform -rotate-90">
@@ -37,13 +35,13 @@ export function CircularProgress({
           stroke="#e5e7eb"
           strokeWidth={strokeWidth}
         />
-        {/* Progress circle */}
+        {/* Progress circle — always green */}
         <circle
           cx={size / 2}
           cy={size / 2}
           r={radius}
           fill="none"
-          stroke={isSelected ? '#3b82f6' : '#10b981'}
+          stroke="#10b981"
           strokeWidth={strokeWidth}
           strokeDasharray={circumference}
           strokeDashoffset={offset}
@@ -51,18 +49,18 @@ export function CircularProgress({
           className="transition-all duration-300"
         />
       </svg>
-      
-      {/* Content in center */}
+
+      {/* Center content — gray background when selected */}
       <div
-        className={`absolute inset-0 flex items-center justify-center ${
-          isSelected ? 'bg-blue-50 rounded-full' : ''
+        className={`absolute inset-0 flex items-center justify-center rounded-full transition-colors duration-200 ${
+          isSelected ? 'bg-gray-100' : 'bg-transparent'
         }`}
       >
         {children}
       </div>
-      
+
       {/* Percentage label */}
-      <div className="absolute -bottom-5 left-1/2 transform -translate-x-1/2 text-xs font-medium text-gray-600">
+      <div className="absolute -bottom-5 left-1/2 -translate-x-1/2 text-xs font-medium text-gray-600">
         {percentage}%
       </div>
     </button>

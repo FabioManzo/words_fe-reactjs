@@ -13,7 +13,8 @@ export function ListeningGame({ category, onExit }: ListeningGameProps) {
   const [selectedWord, setSelectedWord] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<'correct' | 'incorrect' | null>(null);
   const [stats, setStats] = useState<GameStats>({
-    wordsLeft: 7,
+    wordsAnswered: 0,
+    totalWords: 7,
     correctCount: 0,
     wrongCount: 0,
   });
@@ -54,7 +55,7 @@ export function ListeningGame({ category, onExit }: ListeningGameProps) {
         ...prev,
         correctCount: isCorrect ? prev.correctCount + 1 : prev.correctCount,
         wrongCount: !isCorrect ? prev.wrongCount + 1 : prev.wrongCount,
-        wordsLeft: Math.max(0, prev.wordsLeft - 1),
+        wordsAnswered: prev.wordsAnswered + 1,
       }));
       setSelectedWord(null);
       setFeedback(null);
@@ -121,6 +122,7 @@ export function ListeningGame({ category, onExit }: ListeningGameProps) {
       activeTab={activeTab}
       onTabChange={setActiveTab}
       tabContent={tabContent}
+      tabAnswers={{}}
       onExit={onExit}
     />
   );

@@ -1,6 +1,6 @@
-import { Home, RotateCcw, Dumbbell, User } from 'lucide-react';
+import { Dumbbell, BarChart3, User } from 'lucide-react';
 
-export type NavItem = 'home' | 'review' | 'practice' | 'profile';
+export type NavItem = 'home' | 'review' | 'profile';
 
 export interface BottomNavigationProps {
   activeItem: NavItem;
@@ -9,9 +9,8 @@ export interface BottomNavigationProps {
 
 export function BottomNavigation({ activeItem, onNavigate }: BottomNavigationProps) {
   const navItems = [
-    { id: 'home' as NavItem, icon: Home, label: 'Home' },
-    { id: 'review' as NavItem, icon: RotateCcw, label: 'Review' },
-    { id: 'practice' as NavItem, icon: Dumbbell, label: 'Practice' },
+    { id: 'home' as NavItem, icon: Dumbbell, label: 'Home' },
+    { id: 'review' as NavItem, icon: BarChart3, label: 'Stats' },
     { id: 'profile' as NavItem, icon: User, label: 'Profile' },
   ];
 
@@ -26,16 +25,8 @@ export function BottomNavigation({ activeItem, onNavigate }: BottomNavigationPro
               onClick={() => onNavigate?.(id)}
               className="flex flex-col items-center gap-1 py-2 px-4 rounded-lg transition-colors hover:bg-gray-50"
             >
-              <Icon
-                className={`w-6 h-6 ${
-                  isActive ? 'text-blue-600' : 'text-gray-400'
-                }`}
-              />
-              <span
-                className={`text-xs font-medium ${
-                  isActive ? 'text-blue-600' : 'text-gray-500'
-                }`}
-              >
+              <Icon className={`w-6 h-6 ${isActive ? 'text-blue-600' : 'text-gray-400'}`} />
+              <span className={`text-xs font-medium ${isActive ? 'text-blue-600' : 'text-gray-500'}`}>
                 {label}
               </span>
             </button>

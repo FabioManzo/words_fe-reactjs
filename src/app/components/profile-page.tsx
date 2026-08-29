@@ -1,9 +1,10 @@
 import { useState } from 'react';
-import { ArrowLeft, Search, Trash2, Plus, Info } from 'lucide-react';
+import { ArrowLeft, Search, Trash2, Plus, Info, LogOut } from 'lucide-react';
 
 interface ProfilePageProps {
   userName?: string;
   onBack: () => void;
+  onLogout: () => void;
 }
 
 interface Language {
@@ -31,7 +32,7 @@ const AVAILABLE_LANGUAGES: Language[] = [
   { code: 'hi', name: 'Hindi', flag: '🇮🇳' },
 ];
 
-export function ProfilePage({ userName = 'Maria', onBack }: ProfilePageProps) {
+export function ProfilePage({ userName = 'Maria', onBack, onLogout }: ProfilePageProps) {
   const [motherTongue, setMotherTongue] = useState<Language>(AVAILABLE_LANGUAGES[0]);
   const [searchMotherTongue, setSearchMotherTongue] = useState('');
   const [showMotherTongueDropdown, setShowMotherTongueDropdown] = useState(false);
@@ -275,6 +276,16 @@ export function ProfilePage({ userName = 'Maria', onBack }: ProfilePageProps) {
                 </div>
               )}
             </div>
+          </section>
+          {/* Logout */}
+          <section className="pb-6">
+            <button
+              onClick={onLogout}
+              className="w-full flex items-center justify-center gap-2 py-3 rounded-xl border-2 border-red-200 text-red-500 hover:bg-red-50 transition-colors font-semibold"
+            >
+              <LogOut className="w-5 h-5" />
+              Log Out
+            </button>
           </section>
         </div>
       </div>

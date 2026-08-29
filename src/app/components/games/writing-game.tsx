@@ -14,7 +14,8 @@ export function WritingGame({ category, onExit }: WritingGameProps) {
   const [showHint, setShowHint] = useState(false);
   const [feedback, setFeedback] = useState<'correct' | 'incorrect' | null>(null);
   const [stats, setStats] = useState<GameStats>({
-    wordsLeft: 7,
+    wordsAnswered: 0,
+    totalWords: 7,
     correctCount: 0,
     wrongCount: 0,
   });
@@ -46,7 +47,7 @@ export function WritingGame({ category, onExit }: WritingGameProps) {
         ...prev,
         correctCount: isCorrect ? prev.correctCount + 1 : prev.correctCount,
         wrongCount: !isCorrect ? prev.wrongCount + 1 : prev.wrongCount,
-        wordsLeft: Math.max(0, prev.wordsLeft - 1),
+        wordsAnswered: prev.wordsAnswered + 1,
       }));
       setInputValue('');
       setFeedback(null);
@@ -145,6 +146,7 @@ export function WritingGame({ category, onExit }: WritingGameProps) {
       activeTab={activeTab}
       onTabChange={setActiveTab}
       tabContent={tabContent}
+      tabAnswers={{}}
       onExit={onExit}
     />
   );
